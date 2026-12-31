@@ -15,17 +15,17 @@
 #include "mage.h"
 #include "license.h"
 
-long license_key = LICENSE_KEY;
-char *mage_version = "2.20";
+long license_key = LICENSE_KEY; /* Module registration constant */
+char *mage_version = "2.20"; /* Version shown in announcements */
 
-int default_odds[NUM_ODDS] = {25, 50, 20, 90, 25, 90, 10, 10, 30, 1, 5, 40, 75, 40};
+int default_odds[NUM_ODDS] = {25, 50, 20, 90, 25, 90, 10, 10, 30, 1, 5, 40, 75, 40}; /* Initial opponent model for the computer mage */
 
 char high_player[UIDSIZ] = "NONE"; /* the player with the highest score */
-int high_level = 0;
-int high_kills = 0;
-long high_score = 0;
+int high_level = 0; /* Level of the leading player */
+int high_kills = 0; /* Kills by the leading player */
+long high_score = 0; /* Best score on file */
 
-struct spell spells[NUM_SPELLS] = {
+struct spell spells[NUM_SPELLS] = { /* Spellbook indexed by spell number */
      {"none", "",
           0, 0, 0, NOSUCH, SPECIAL, S_NONE},
      {"lightning", "Lightning does 3 points of damage.",
@@ -140,133 +140,134 @@ struct spell spells[NUM_SPELLS] = {
 
 int debug_user = NO_ONE; /* gets the debug messages */
 int summoned = NO_ONE;   /* whom the summoned mage fights */
-int summoner = NO_ONE;
+int summoner = NO_ONE; /* Player who called the computer mage */
 int deaths_high = 0; /* players of level HILEVEL and up that died */
 int deaths_11 = 0;   /* ... of level 11 and up */
 int deaths_12 = 0;   /* ... of level 12 and up */
-int deaths = 0;
+int deaths = 0; /* Death count */
 long points = 0; /* for the winner */
 long pot = 0;    /* credits for the winner */
-int practice = 0;
-int bet = 0;
-int time_stopper = NO_ONE;
-int chaos_left = 0;
-int time_stopped = 0;
+int practice = 0; /* Practice battle flag */
+int bet = 0; /* Wager for the current battle */
+int time_stopper = NO_ONE; /* Mage who stopped the clock */
+int chaos_left = 0; /* Seconds of chaos remaining */
+int time_stopped = 0; /* Time stop counter */
 
-struct module mage_module = {"", /* the name comes from NFOTM.MDF */
+struct module mage_module = {"", /* the name comes from NFOTM.MDF */ /* Host callback table */
   log_on, NULL, NULL, NULL, log_off, hang_up, midnight_cleanup, delete_account, shut_down};
 
 /* what the computer mage plans and remembers */
-int mage_target;
+int mage_target; /* Computer mage's intended opponent */
 int player_cast; /* the opponent has just cast a spell */
-struct plan queue[NUM_QUEUE];
+struct plan queue[NUM_QUEUE]; /* Planned casts in execution order */
 int abort_at;      /* abort when the opponent has this time left */
 int hit_confusion; /* how often a spell did what it was cast for ... */
-int hit_shield;
-int hit_dart;
-int hit_twist;
-int hit_fireball;
-int hit_blast;
-int hit_curse;
-int hit_leech;
-int hit_syphon;
-int hit_release;
-int hit_self_twist;
+int hit_shield; /* Shield successes */
+int hit_dart; /* Dart successes */
+int hit_twist; /* Twist successes */
+int hit_fireball; /* Fireball successes */
+int hit_blast; /* Blast successes */
+int hit_curse; /* Curse successes */
+int hit_leech; /* Leech successes */
+int hit_syphon; /* Syphon successes */
+int hit_release; /* Release successes */
+int hit_self_twist; /* Self twist successes */
 int try_confusion; /* ... and how often it was cast */
-int try_shield;
-int try_dart;
-int try_twist;
-int try_fireball;
-int try_blast;
-int try_curse;
-int try_leech;
-int try_syphon;
-int try_release;
-int try_self_twist;
-int try_cast;
-int out_of_mana;
+int try_shield; /* Shield attempts */
+int try_dart; /* Dart attempts */
+int try_twist; /* Twist attempts */
+int try_fireball; /* Fireball attempts */
+int try_blast; /* Blast attempts */
+int try_curse; /* Curse attempts */
+int try_leech; /* Leech attempts */
+int try_syphon; /* Syphon attempts */
+int try_release; /* Release attempts */
+int try_self_twist; /* Self twist attempts */
+int try_cast; /* Cast attempts */
+int out_of_mana; /* Mana shortage counter */
 int spare1, spare2, spare3, spare4; /* never used */
-int dart_to_disturb;
-int leech_healed;
-int magnified;
-int released;
-int self_twisted;
+int dart_to_disturb; /* Interrupt attempt with Dart */
+int leech_healed; /* Recovery during Leech */
+int magnified; /* Magnify state */
+int released; /* Release state */
+int self_twisted; /* Opponent cast Twist on self */
 
 struct player *player; /* the current user */
-struct player *players;
+struct player *players; /* One slot per line plus the computer mage */
 struct player *mage; /* for a moment, any player */
-char mage_sex;
-char ai_sex[NUM_AI];
+char mage_sex; /* Pronoun selection for the active mage */
+char ai_sex[NUM_AI]; /* Pronoun selection by computer opponent */
 
 /* the options of NFOTM.MSG */
-int allow_high_mage;
-int high_mage_kills;
-int allow_bets;
-int default_bet;
-int max_deaths;
-char *practice_name;
-char practice_sex;
-char *high_mage_name;
-char high_mage_sex;
-int high_mage_difficulty;
-int high_mage_level;
-int high_mage_health;
-int high_mage_mana;
-int allow_tagteams;
-int tagteam_done;
-int adjust_step;
-int adjust_difficulty;
+int allow_high_mage; /* Enable the high mage encounter */
+int high_mage_kills; /* Kill setting for the high mage */
+int allow_bets; /* Permit credit wagers */
+int default_bet; /* Initial wager */
+int max_deaths; /* Daily limit on level-one deaths */
+char *practice_name; /* Practice opponent's name */
+char practice_sex; /* Practice opponent's pronouns */
+char *high_mage_name; /* Name used in high mage announcements */
+char high_mage_sex; /* High mage pronouns */
+int high_mage_difficulty; /* High mage challenge setting */
+int high_mage_level; /* High mage starting rank */
+int high_mage_health; /* High mage starting hit points */
+int high_mage_mana; /* High mage starting spell energy */
+int allow_tagteams; /* Enable team play */
+int tagteam_done; /* Team phase complete */
+int adjust_step; /* Difficulty change per adjustment */
+int adjust_difficulty; /* Automatic difficulty setting */
 int opponent; /* the player that fights the computer mage */
-int mage_playing;
-int use_sphere;
-int no_adjusting;
-int allow_ai;
+int mage_playing; /* Computer opponent in play */
+int use_sphere; /* Restoration sphere policy */
+int no_adjusting; /* Suppress automatic adjustments */
+int allow_ai; /* Enable computer opponents */
 int difficulty; /* of the computer mage, 1 (hard) to 10 */
-int ai_difficulty[NUM_AI];
+int ai_difficulty[NUM_AI]; /* Challenge level by opponent */
 int high_level_from; /* HILEVEL */
-int start_health;
-int max_level_for_12;
-int seconds_to_start;
-int show_ad;
-int show_all_spells;
-int default_view;
-int start_delay;
-int game;
-int max_idle;
-int min_spells;
-int game_time;
-int practice_time;
-int time_left;
-int idle_time;
+int start_health; /* Initial hit points */
+int max_level_for_12; /* Level cap for rank twelve */
+int seconds_to_start; /* Pregame countdown */
+int show_ad; /* Advertise the game */
+int show_all_spells; /* Include all spells in the listing */
+int default_view; /* Initial message preference */
+int start_delay; /* Countdown length in seconds */
+int game; /* Current battle phase */
+int max_idle; /* Inactivity limit */
+int min_spells; /* Minimum spell count */
+int game_time; /* Normal battle time limit */
+int practice_time; /* Practice time limit */
+int time_left; /* Remaining battle time */
+int idle_time; /* Elapsed inactivity */
 int guardian; /* the fight for level 13 is on */
-int high_player_credits;
-int private_channels;
-int limit_channel;
-int notify_all;
+int high_player_credits; /* Credit setting for the leading player */
+int private_channels; /* Private channel policy */
+int limit_channel; /* Restrict play by channel */
+int notify_all; /* Conference announcement scope */
 long level_value[NUM_RANKS + 1]; /* points for a player of level 1 to 13 */
 int level_points[NUM_LEVELS];    /* points needed for a level */
-int limit_inputs;
-int input_limit;
-int input_maximum;
-int abort_limit;
-int focus_limit;
-int guardian_secrets;
-char *mage_channel;
-char *view_key;
-char *activation;
-char *default_high_player;
-char mage_name[UIDSIZ];
-char *ai_name[NUM_AI];
+int limit_inputs; /* Enable input rate checks */
+int input_limit; /* Input rate threshold */
+int input_maximum; /* Maximum allowed input count */
+int abort_limit; /* Cancellations allowed per player */
+int focus_limit; /* Target changes allowed per player */
+int guardian_secrets; /* Secret spells for the guardian */
+char *mage_channel; /* Conference channel for play */
+char *view_key; /* Access key for viewing */
+char *activation; /* Configured registration text */
+char *default_high_player; /* Fallback leader name */
+char mage_name[UIDSIZ]; /* Active computer opponent's name */
+char *ai_name[NUM_AI]; /* Names of computer opponents */
 char spare_text[100]; /* never used */
-int mage_state;
-FILE *messages;
-FILE *debug_file;
-BTVFILE *scores;
-BTVFILE *old_scores;
-struct fndblk found;
-struct old_record old_record;
-struct record record;
+int mage_state; /* Computer mage decision state */
+FILE *messages; /* Module message bank */
+FILE *debug_file; /* Diagnostic output */
+BTVFILE *scores; /* Current Btrieve player file */
+BTVFILE *old_scores; /* Legacy player file for conversion */
+struct fndblk found; /* File search result */
+struct old_record old_record; /* Legacy player being converted */
+struct record record; /* Score record used for file I/O */
 
+/* Read module options, open score files and register the conference hook. */
 void EXPORT init__mage(void)
 {
      int i;
@@ -448,11 +449,13 @@ char *text_top(void)
      return high_player;
 }
 
+/* Return the high mage name for message substitution. */
 char *text_high_mage(void)
 {
      return high_mage_name;
 }
 
+/* Resolve a player slot to a user ID or the computer mage's name. */
 char *name_of(int who)
 {
      if (who < nterms) {
@@ -461,6 +464,7 @@ char *name_of(int who)
      return mage_name;
 }
 
+/* Return the sex used for the player's message substitutions. */
 char sex_of(int who)
 {
      if (who < nterms) {
@@ -469,25 +473,28 @@ char sex_of(int who)
      return mage_sex;
 }
 
+/* Return the leading score for message substitution. */
 char *text_top_score(void)
 {
-     static char text[10];
+     static char text[10]; /* Result retained until the next call */
 
      sprintf(text, "%d", high_score);
      return text;
 }
 
+/* Return the credit adjustment for the leader for message substitution. */
 char *text_high_credits(void)
 {
-     static char text[10];
+     static char text[10]; /* Result retained until the next call */
 
      sprintf(text, "%d", high_player_credits * -1);
      return text;
 }
 
+/* Return the battle phase or countdown for message substitution. */
 char *text_game(void)
 {
-     static char text[35];
+     static char text[35]; /* Result retained until the next call */
 
      if (game == NO_GAME) {
           sprintf(text, "No game in progress");
@@ -501,16 +508,19 @@ char *text_game(void)
      return text;
 }
 
+/* Return the selected player's rank for message substitution. */
 char *text_class(void)
 {
      return rank_of(othusn);
 }
 
+/* Return the selected user ID for message substitution. */
 char *text_userid(void)
 {
      return uacoff(othusn)->userid;
 }
 
+/* Return an asterisk for a participating player for message substitution. */
 char *text_in_game(void)
 {
      if (players[othusn].flags & PLAYING) {
@@ -519,37 +529,42 @@ char *text_in_game(void)
      return " ";
 }
 
+/* Return the selected player level for message substitution. */
 char *text_level(void)
 {
-     static char text[5];
+     static char text[5]; /* Result retained until the next call */
 
      sprintf(text, "%d", players[othusn].level);
      return text;
 }
 
+/* Return the selected kill count for message substitution. */
 char *text_kills(void)
 {
-     static char text[5];
+     static char text[5]; /* Result retained until the next call */
 
      sprintf(text, "%d", players[othusn].kills);
      return text;
 }
 
+/* Return the view mode label for message substitution. */
 char *text_status(void)
 {
-     char *status[] = {"OFF", "ON", "OK"};
+     char *status[] = {"OFF", "ON", "OK"}; /* Message preferences by view mode */
 
      return status[players[othusn].view];
 }
 
+/* Return the selected player score for message substitution. */
 char *text_score(void)
 {
-     static char text[10];
+     static char text[10]; /* Result retained until the next call */
 
      sprintf(text, "%d", players[othusn].score);
      return text;
 }
 
+/* Send the module version announcement. */
 void announce_version(void)
 {
      shocst("INFOCOMM: TELE-MAGE", "Tele-Mage version %s loaded", mage_version);
@@ -563,6 +578,7 @@ void announce_version(void)
      addhook(NULL, mage_hook);
 }
 
+/* Scan the score file for the leading player. */
 void find_high_player(void)
 {
      setbtv(scores);
@@ -586,6 +602,7 @@ void find_high_player(void)
      rstbtv();
 }
 
+/* Test whether the installation is registered. */
 int registered(void)
 {
      if (sameas(activation_code(), activation) || sameas(bturno, EXEMPT_BOARD)) {
@@ -606,7 +623,7 @@ char *activation_code(void)
      char last_part[10];
      long bits[32];
      char first_part[20];
-     int by_number;
+     int by_number; /* Numeric target selection */
      unsigned i;
 
      for (i = 0; i < 32; i++) {
@@ -669,6 +686,7 @@ int mage_hook(int code)
      return 0;
 }
 
+/* Print the module information for the caller. */
 void print_info(void)
 {
      setmbk(messages);
@@ -676,6 +694,7 @@ void print_info(void)
      rstmbk();
 }
 
+/* Close the module's files and release its resources. */
 void shut_down(void)
 {
      setbtv(scores);
@@ -684,6 +703,7 @@ void shut_down(void)
      clsbtv(scores);
 }
 
+/* Initialize the caller's Tele-Mage session. */
 int log_on(void)
 {
      int i;
@@ -723,6 +743,7 @@ int log_on(void)
      return 0;
 }
 
+/* Set initial values for a first-time player. */
 void new_record(void)
 {
      int i;
@@ -741,6 +762,7 @@ void new_record(void)
      insbtv(&record);
 }
 
+/* Remove the departing account's score record. */
 void delete_account(char *userid)
 {
      setbtv(scores);
@@ -750,6 +772,7 @@ void delete_account(char *userid)
      rstbtv();
 }
 
+/* Remove a disconnected caller from play. */
 void hang_up(void)
 {
      if (usrnum == debug_user) {
@@ -771,6 +794,7 @@ void hang_up(void)
      rstmbk();
 }
 
+/* Copy the player's persistent statistics to the score file. */
 void save_player(int who)
 {
      if (who >= nterms) {
@@ -799,9 +823,9 @@ void save_player(int who)
 /* Handles a line of input; 1 if it was for the game. */
 int mage_input(void)
 {
-     int handled;
+     int handled; /* Command recognized */
      int i;
-     int target;
+     int target; /* Target player slot */
 
      handled = 0;
      setmbk(messages);
@@ -1271,6 +1295,7 @@ int mage_input(void)
      return handled;
 }
 
+/* Test whether the player can cast the requested spell. */
 int can_cast(int who, int spell)
 {
      int i;
@@ -1415,6 +1440,7 @@ int must_wait(int who)
      return 0;
 }
 
+/* Withdraw a player and update the battle state. */
 void quit_game(void)
 {
      if (game == GAME_RUNNING && (players[usrnum].flags & PLAYING)) {
@@ -1464,6 +1490,7 @@ int may_play(void)
      return ok;
 }
 
+/* Check membership in the game channel. */
 int in_channel(int who)
 {
      if (user[who].class == ACTUSR && limit_channel
@@ -1549,6 +1576,7 @@ void announce_game(int who)
      clrmlt();
 }
 
+/* Format health for the status display. */
 char *health_text(int health)
 {
      if (health >= 20) {
@@ -1570,8 +1598,8 @@ char *health_text(int health)
 int find_player(char *name, int who)
 {
      int i;
-     int count;
-     int found_player;
+     int count; /* Number of entries */
+     int found_player; /* Matching player slot */
 
      count = 0;
      debug_message(spr("Focus user %d on '%s'", who, name));
@@ -1623,8 +1651,8 @@ int find_player(char *name, int who)
 int find_target(char *name)
 {
      int i;
-     int count;
-     int found_player;
+     int count; /* Number of entries */
+     int found_player; /* Matching player slot */
 
      count = 0;
      debug_message(spr("Autofocus on '%s'", name));
@@ -1671,11 +1699,12 @@ int find_target(char *name)
      return -1;
 }
 
+/* Show the selected mage's condition. */
 int look_at(char *name)
 {
      int i;
-     int count;
-     int who;
+     int count; /* Number of entries */
+     int who; /* Player slot */
 
      count = 0;
      if (mage_playing && sameto(name, mage_name)) {
@@ -1708,9 +1737,10 @@ int look_at(char *name)
      return 0;
 }
 
+/* Count active defenses on the selected player. */
 int count_defenses(int who)
 {
-     int count;
+     int count; /* Number of entries */
 
      count = 0;
      if (players[who].shield) {
@@ -1734,11 +1764,12 @@ int count_defenses(int who)
      return count;
 }
 
+/* Format the list of active defenses. */
 char *defenses(int who)
 {
-     static char text[75];
-     int count;
-     char armor_text[16];
+     static char text[75]; /* Result retained until the next call */
+     int count; /* Number of entries */
+     char armor_text[16]; /* Formatted armor description */
 
      strcpy(text, "");
      count = count_defenses(who);
@@ -1793,10 +1824,11 @@ char *defenses(int who)
      return text;
 }
 
+/* Format the player's beneficial spell effects. */
 char *enchantments(int who)
 {
-     static char text[75];
-     int count;
+     static char text[75]; /* Result retained until the next call */
+     int count; /* Number of entries */
 
      count = 0;
      strcpy(text, "");
@@ -1878,10 +1910,11 @@ char *enchantments(int who)
      return text;
 }
 
+/* Format the player's harmful spell effects. */
 char *afflictions(int who)
 {
-     static char text[85];
-     int count;
+     static char text[85]; /* Result retained until the next call */
+     int count; /* Number of entries */
 
      count = 0;
      strcpy(text, "");
@@ -1975,9 +2008,10 @@ char *spell_of(int who)
      return spells[players[who].spell].name;
 }
 
+/* Name the recipient of the redirected spell, if any. */
 char *redirect_of(int who)
 {
-     static char text[35];
+     static char text[35]; /* Result retained until the next call */
 
      if (players[who].redirect == NO_ONE) {
           strcpy(text, "No one");
@@ -1988,9 +2022,10 @@ char *redirect_of(int who)
      return text;
 }
 
+/* Name the extra recipient of the next spell, if any. */
 char *fork_of(int who)
 {
-     static char text[30];
+     static char text[30]; /* Result retained until the next call */
 
      if (players[who].fork == NO_ONE) {
           strcpy(text, "No one");
@@ -2001,9 +2036,10 @@ char *fork_of(int who)
      return text;
 }
 
+/* Choose the verb form for a player reference. */
 char *are_or_is(int who)
 {
-     static char text[5];
+     static char text[5]; /* Result retained until the next call */
 
      if (usrnum == who) {
           strcpy(text, "are");
@@ -2014,9 +2050,10 @@ char *are_or_is(int who)
      return text;
 }
 
+/* Address the caller directly and name other players. */
 char *you_or_name(int who)
 {
-     static char text[30];
+     static char text[30]; /* Result retained until the next call */
 
      if (usrnum == who) {
           strcpy(text, "You");
@@ -2027,12 +2064,13 @@ char *you_or_name(int who)
      return text;
 }
 
+/* Look up the title for a mage's level. */
 char *rank_of(int who)
 {
-     char *rank;
-     char *male[NUM_RANKS] = {"Apprentice", "Acolyte", "Conjurer", "Illusionist", "Magician", "Sorcerer",
+     char *rank; /* Rank label */
+     char *male[NUM_RANKS] = {"Apprentice", "Acolyte", "Conjurer", "Illusionist", "Magician", "Sorcerer", /* Masculine message form */
        "Necromancer", "Enchanter", "Warlock", "Wizard", "Master Wizard", "Grand Wizard", "Maven"};
-     char *female[NUM_RANKS] = {"Apprentice", "Acolyte", "Conjurer", "Illusionist", "Magician", "Sorceress",
+     char *female[NUM_RANKS] = {"Apprentice", "Acolyte", "Conjurer", "Illusionist", "Magician", "Sorceress", /* Feminine message form */
        "Necromancer", "Enchantress", "Witch", "Wizardress", "Master Wizardress", "Grand Wizardress", "Maven"};
 
      if (players[who].level == 0) {
@@ -2057,6 +2095,7 @@ char *rank_of(int who)
      return rank;
 }
 
+/* Schedule the next countdown tick or the start of battle. */
 void count_down(void)
 {
      seconds_to_start--;
@@ -2068,11 +2107,12 @@ void count_down(void)
      }
 }
 
+/* Settle entry bets and begin the timed battle. */
 void start_battle(void)
 {
      int i;
-     int level;
-     int who;
+     int level; /* Mage rank */
+     int who; /* Player slot */
      int n;
 
      debug_message(spr("Starting battle..."));
@@ -2201,10 +2241,11 @@ void start_battle(void)
      bet = 0;
 }
 
+/* Count the mages participating in the game. */
 int count_players(void)
 {
      int i;
-     int count;
+     int count; /* Number of entries */
 
      count = 0;
      for (i = 0; i < nterms + mage_playing; i++) {
@@ -2215,6 +2256,7 @@ int count_players(void)
      return count;
 }
 
+/* Show the roster of mages in play. */
 void list_mages(void)
 {
      int i;
@@ -2230,6 +2272,7 @@ void list_mages(void)
      outmlt(usrnum);
 }
 
+/* Search the conference users for a matching player. */
 void scan_users(void)
 {
      prfmlt(SCANHD);
@@ -2244,6 +2287,7 @@ void scan_users(void)
      clrmlt();
 }
 
+/* Display the caller's spellbook. */
 void list_spells(void)
 {
      int i;
@@ -2261,7 +2305,7 @@ void list_spells(void)
 /* The target of a player, as another one is told. */
 char *focus_of(int who, int viewer)
 {
-     char *name;
+     char *name; /* Focus name or reflexive pronoun */
 
      if (players[who].focus == who) {
           if (who == viewer) {
@@ -2283,6 +2327,7 @@ char *focus_of(int who, int viewer)
      return name;
 }
 
+/* Warn a player who logs off during a running battle. */
 int log_off(void)
 {
      setmbk(messages);
@@ -2294,6 +2339,7 @@ int log_off(void)
      return 0;
 }
 
+/* Stop a battle after the inactivity limit. */
 void end_inactive_game(void)
 {
      int i;
@@ -2309,6 +2355,7 @@ void end_inactive_game(void)
      }
 }
 
+/* Resolve a battle that reached its time limit. */
 void end_long_game(void)
 {
      int i;
@@ -2324,6 +2371,7 @@ void end_long_game(void)
      }
 }
 
+/* Account for a defeat and update the remaining field. */
 void player_dies(int who)
 {
      int n;
@@ -2398,8 +2446,8 @@ void player_dies(int who)
 /* The level that belongs to the score; levels from 11 on are won, not counted. */
 void find_level(int who)
 {
-     int old_level;
-     int level;
+     int old_level; /* Rank before the score change */
+     int level; /* Mage rank */
      int i;
 
      level = 1;
@@ -2442,7 +2490,7 @@ void find_level(int who)
 /* The computer mage casts a spell: 1 if it does, 0 if it never can, -1 if it cannot now. */
 int mage_cast(char *name, int target)
 {
-     int spell;
+     int spell; /* Spell number */
      int i;
 
      spell = 0;
@@ -2522,6 +2570,7 @@ int mage_cast(char *name, int target)
      return 1;
 }
 
+/* Try to focus the computer mage on the requested opponent. */
 void mage_focus(int target)
 {
      debug_message(spr("CGM attempting to focus on %d", target));
@@ -2633,6 +2682,7 @@ int mage_reacts(void)
      return 0;
 }
 
+/* Request cancellation of the computer mage's current spell. */
 void mage_abort(void)
 {
      debug_message(spr("CGM attempting to abort"));
@@ -2650,7 +2700,7 @@ void mage_abort(void)
 /* Is the opponent open to a damage spell?  0: yes; 1: no, but something else is cast; -1: no. */
 int mage_undefends(void)
 {
-     int count;
+     int count; /* Number of entries */
 
      count = count_defenses(opponent);
      if (count) {
@@ -2670,6 +2720,7 @@ int mage_undefends(void)
      return 0;
 }
 
+/* Choose a defensive or restorative action for the computer mage. */
 void mage_helps_itself(void)
 {
      if (players[nterms].mana < 25 || players[nterms].health < 15) {
@@ -2746,6 +2797,7 @@ void mage_helps_itself(void)
      }
 }
 
+/* Plan an offensive move against the computer mage's opponent. */
 void mage_attacks(void)
 {
      if (!random(4) && mage_cast("beeswarm", opponent)) {
@@ -2802,6 +2854,7 @@ void mage_attacks(void)
      }
 }
 
+/* Return the display name for a spell number. */
 char *spell_name(int number)
 {
      int i;
@@ -3076,6 +3129,7 @@ void mage_thinks(void)
      }
 }
 
+/* Clear the computer mage's plans and combat history. */
 void reset_mage(void)
 {
      reset_player(nterms);
@@ -3694,8 +3748,8 @@ void game_tick(void)
 void cast_spell(int who)
 {
      int i;
-     int spell;
-     int target;
+     int spell; /* Spell number */
+     int target; /* Target player slot */
 
      spell = players[who].spell;
      debug_message(spr("Precasting check for %s", spell_name(spell)));
@@ -3760,6 +3814,7 @@ void cast_spell(int who)
      }
 }
 
+/* Dispatch the spell and track its outcome for the computer opponent. */
 void do_spell(int caster, int target, int spell, int by_prism)
 {
      if (mage_playing && caster == opponent && target == opponent && self_twisted
@@ -4053,6 +4108,7 @@ char *article(int spell)
      }
 }
 
+/* Suspend the other players' actions for one minute. */
 void timestop(int caster)
 {
      prfmlt(UTMESTP);
@@ -4063,6 +4119,7 @@ void timestop(int caster)
      time_stopped = 29;
 }
 
+/* Announce chaos and set its duration to 120 through 299 seconds. */
 void chaos(int caster)
 {
      prfmlt(UCHAOS);
@@ -4072,6 +4129,7 @@ void chaos(int caster)
      chaos_left = random(180) + 120;
 }
 
+/* Damage every other player in the battle. */
 void firestorm(int caster)
 {
      int i;
@@ -4088,6 +4146,7 @@ void firestorm(int caster)
      }
 }
 
+/* Confuse the mages in the current battle. */
 void whirlwind(int caster)
 {
      int i;
@@ -4104,6 +4163,7 @@ void whirlwind(int caster)
      }
 }
 
+/* Damage and confuse the players in battle. */
 void quake(int caster)
 {
      int i;
@@ -4120,6 +4180,7 @@ void quake(int caster)
      }
 }
 
+/* Resolve damage based on the players in battle. */
 void soulfire(int caster)
 {
      int i;
@@ -4135,6 +4196,7 @@ void soulfire(int caster)
      }
 }
 
+/* Clear enchantments, afflictions and defenses. */
 void cleanse(int caster)
 {
      int i;
@@ -4175,6 +4237,7 @@ void cleanse(int caster)
      }
 }
 
+/* Remove all players' active defenses. */
 void defenseless(int caster)
 {
      int i;
@@ -4195,6 +4258,7 @@ void defenseless(int caster)
      }
 }
 
+/* Cancel spells currently being cast. */
 void amnesia(int caster)
 {
      int i;
@@ -4211,9 +4275,10 @@ void amnesia(int caster)
      }
 }
 
+/* Strike the target for five points of damage. */
 void fireball(int caster, int target, int by_prism)
 {
-     int health;
+     int health; /* Current hit points */
 
      health = players[target].health;
      players[caster].flags |= USED_FIRE;
@@ -4241,6 +4306,7 @@ void fireball(int caster, int target, int by_prism)
      }
 }
 
+/* Deal direct damage and empty the target's mana. */
 void deathwish(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4258,6 +4324,7 @@ void deathwish(int caster, int target, int by_prism)
      players[target].mana = 0;
 }
 
+/* Reveal the target's condition to the caster. */
 void telepathy(int caster, int target, int by_prism)
 {
      mage = &players[target];
@@ -4279,6 +4346,7 @@ void telepathy(int caster, int target, int by_prism)
      send(caster, ONLY);
 }
 
+/* Strike the target for three points of damage. */
 void lightning(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4304,6 +4372,7 @@ void lightning(int caster, int target, int by_prism)
      }
 }
 
+/* Strike the opponent with a bolt of energy. */
 void discharge(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4319,9 +4388,10 @@ void discharge(int caster, int target, int by_prism)
      }
 }
 
+/* Deal six damage to the target and three to the caster. */
 void blast(int caster)
 {
-     int health;
+     int health; /* Current hit points */
 
      health = players[players[caster].focus].health;
      if (players[caster].focus != caster) {
@@ -4344,6 +4414,7 @@ void blast(int caster)
      }
 }
 
+/* Deal one point of damage with a dart. */
 void dart(int caster, int target, int by_prism)
 {
      int n;
@@ -4379,6 +4450,7 @@ void dart(int caster, int target, int by_prism)
      }
 }
 
+/* Spread the next incoming spell to the other players. */
 void prism(int caster)
 {
      if (players[caster].focus != caster) {
@@ -4394,6 +4466,7 @@ void prism(int caster)
      }
 }
 
+/* Block the next direct damage spell. */
 void block(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4411,6 +4484,7 @@ void block(int caster, int target, int by_prism)
      }
 }
 
+/* Add armor against direct damage. */
 void armor(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4427,6 +4501,7 @@ void armor(int caster, int target, int by_prism)
      players[target].armor++;
 }
 
+/* Grant the target secret spell knowledge. */
 void enlighten(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4461,6 +4536,7 @@ void enlighten(int caster, int target, int by_prism)
      }
 }
 
+/* Set the direct damage shield counter to two. */
 void shield(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4481,6 +4557,7 @@ void shield(int caster, int target, int by_prism)
      }
 }
 
+/* Reverse healing and damage for a limited time. */
 void invert(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4498,6 +4575,7 @@ void invert(int caster, int target, int by_prism)
      }
 }
 
+/* Increase healing and damage for the rest of the game. */
 void magnify(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4515,6 +4593,7 @@ void magnify(int caster, int target, int by_prism)
      }
 }
 
+/* Extend the hit point cost of casting by thirty seconds. */
 void bloodmana(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4532,6 +4611,7 @@ void bloodmana(int caster, int target, int by_prism)
      }
 }
 
+/* Complete the target's pending spell immediately. */
 void release(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4552,6 +4632,7 @@ void release(int caster, int target, int by_prism)
      }
 }
 
+/* Reverse the next healing or damage effect. */
 void twist(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4569,6 +4650,7 @@ void twist(int caster, int target, int by_prism)
      }
 }
 
+/* Inflict disease on the target. */
 void disease(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4586,6 +4668,7 @@ void disease(int caster, int target, int by_prism)
      }
 }
 
+/* Prevent casting for thirty seconds. */
 void curse(int caster, int target, int by_prism)
 {
      if (nterms == caster) {
@@ -4611,6 +4694,7 @@ void curse(int caster, int target, int by_prism)
      }
 }
 
+/* Apply the periodic mana loss to the target. */
 void manarot(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4628,6 +4712,7 @@ void manarot(int caster, int target, int by_prism)
      }
 }
 
+/* Apply recurring damage at five-second intervals. */
 void leech(int caster, int target, int by_prism)
 {
      if (nterms == caster) {
@@ -4655,6 +4740,7 @@ void leech(int caster, int target, int by_prism)
      }
 }
 
+/* Apply periodic swarm damage and confusion. */
 void beeswarm(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4727,6 +4813,7 @@ void summon(int caster, int target)
      }
 }
 
+/* Freeze the target for one minute. */
 void freeze(int caster, int target, int by_prism)
 {
      players[caster].flags |= USED_FREEZE;
@@ -4746,6 +4833,7 @@ void freeze(int caster, int target, int by_prism)
      }
 }
 
+/* Reduce the target's level for the rest of the battle. */
 void fubar(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4765,6 +4853,7 @@ void fubar(int caster, int target, int by_prism)
      }
 }
 
+/* Force random focus changes for one minute. */
 void boggle(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4782,6 +4871,7 @@ void boggle(int caster, int target, int by_prism)
      }
 }
 
+/* Protect the target from direct damage for 45 seconds. */
 void phase(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4799,6 +4889,7 @@ void phase(int caster, int target, int by_prism)
      }
 }
 
+/* Prevent other mages from focusing on the target. */
 void vanish(int caster, int target, int by_prism)
 {
      int i;
@@ -4822,6 +4913,7 @@ void vanish(int caster, int target, int by_prism)
      }
 }
 
+/* Conceal the pending spell from other players. */
 void stealth(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4838,6 +4930,7 @@ void stealth(int caster, int target, int by_prism)
      players[caster].stealth = players[caster].stealth + 60;
 }
 
+/* Remove the casting delay from the next spell. */
 void instant(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4855,6 +4948,7 @@ void instant(int caster, int target, int by_prism)
      }
 }
 
+/* Halve incoming damage while absorption lasts. */
 void absorb(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4872,6 +4966,7 @@ void absorb(int caster, int target, int by_prism)
      }
 }
 
+/* Restore two hit points to the target. */
 void heal(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4889,6 +4984,7 @@ void heal(int caster, int target, int by_prism)
      }
 }
 
+/* Refill the target's health and mana. */
 void sphere(int caster, int target)
 {
      tell_spell(caster, target, SPHRC, SPHRU, SPHROT);
@@ -4896,6 +4992,7 @@ void sphere(int caster, int target)
      players[target].health = FULL_HEALTH;
 }
 
+/* Restore thirty mana. */
 void boost(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4913,6 +5010,7 @@ void boost(int caster, int target, int by_prism)
      }
 }
 
+/* Refill the mana pool. */
 void recharge(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4934,6 +5032,7 @@ void recharge(int caster, int target, int by_prism)
      }
 }
 
+/* Drain thirty mana from the target. */
 void drain(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -4951,6 +5050,7 @@ void drain(int caster, int target, int by_prism)
      }
 }
 
+/* Transfer fifteen mana from the target to the caster. */
 void syphon(int caster, int target, int by_prism)
 {
      if (nterms == caster) {
@@ -4974,6 +5074,7 @@ void syphon(int caster, int target, int by_prism)
      }
 }
 
+/* Divert the next incoming spell to the designated player. */
 void redirect(int caster)
 {
      if (players[caster].focus != caster) {
@@ -4989,6 +5090,7 @@ void redirect(int caster)
      }
 }
 
+/* Duplicate the next spell for a second recipient. */
 void fork(int caster)
 {
      if (players[caster].focus != caster) {
@@ -5004,6 +5106,7 @@ void fork(int caster)
      }
 }
 
+/* Force the target to focus on a random player. */
 void confusion(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -5034,6 +5137,7 @@ void confusion(int caster, int target, int by_prism)
      }
 }
 
+/* Confuse the target without revealing the source. */
 void addle(int caster, int target)
 {
      random_focus(target, 1);
@@ -5047,6 +5151,7 @@ void addle(int caster, int target)
      send(caster, ONLY);
 }
 
+/* Protect against Curse and Leech for a limited time. */
 void bless(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -5064,6 +5169,7 @@ void bless(int caster, int target, int by_prism)
      }
 }
 
+/* Temporarily lift the usual mana ceiling. */
 void exorbitant(int caster)
 {
      prfmlt(OTEXOB, name_of(caster));
@@ -5073,6 +5179,7 @@ void exorbitant(int caster)
      players[caster].exorbitant = 25;
 }
 
+/* Restore five hit points to the target. */
 void restore(int caster, int target, int by_prism)
 {
      if (target != caster) {
@@ -5155,6 +5262,7 @@ void add_health(int who, int amount, int no_limit, int reversed)
      }
 }
 
+/* Credit mana subject to the applicable ceiling. */
 void add_mana(int who, int amount, int no_limit)
 {
      if (players[who].exorbitant) {
@@ -5177,7 +5285,7 @@ void add_mana(int who, int amount, int no_limit)
 /* blockable: the defenses of the player help; reversed: comes from add_health() */
 void take_health(int who, int amount, int blockable, int reversed)
 {
-     int luck;
+     int luck; /* Random roll from 1 through 15 */
      int from;
 
      luck = random(15);
@@ -5286,7 +5394,7 @@ void take_health(int who, int amount, int blockable, int reversed)
 /* A hit may cost the player the focus or the spell. */
 void disturb(int who)
 {
-     int lose_focus;
+     int lose_focus; /* Focus disruption flag */
      int say;
 
      lose_focus = random(2);
@@ -5308,10 +5416,11 @@ void disturb(int who)
      }
 }
 
+/* Choose a random player as the new focus. */
 void random_focus(int who, int confuse)
 {
      int n;
-     int seconds;
+     int seconds; /* Duration in game ticks */
 
      n = random(nterms + mage_playing);
      do {

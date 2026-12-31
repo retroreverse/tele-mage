@@ -138,97 +138,97 @@
 #define O_SELF_TWIST    13
 
 struct spell {
-     char name[25];
-     char description[60];
-     int mana;
+     char name[25]; /* Spell name */
+     char description[60]; /* Spellbook explanation */
+     int mana; /* Casting cost */
      int time;                          /* seconds it takes to cast                             */
      int level;                         /* -1: a secret spell                                   */
      int message;                       /* text of the spellbook                                */
-     int kind;
-     int number;
+     int kind; /* Spell effect category */
+     int number; /* Spell identifier */
 };
 
 /* a user in the game; the entry after the last user is the computer mage */
 struct player {
      int spell;                         /* being cast, an index of spells[]                     */
-     int view;
-     int mana;
+     int view; /* Battle message preference */
+     int mana; /* Available spell energy */
      int time;                          /* seconds until the spell is cast                      */
      int focus;                         /* the target                                           */
-     int health;
-     int level;
+     int health; /* Current hit points */
+     int level; /* Mage rank */
      char deaths;                       /* today, at level 1                                    */
-     unsigned kills;
-     long score;
+     unsigned kills; /* Defeated opponents */
+     long score; /* Accumulated points */
      unsigned shield;                   /* these are seconds left                               */
-     unsigned absorb;
-     unsigned curse;
-     unsigned leech;
-     unsigned freeze;
+     unsigned absorb; /* Seconds of Absorb remaining */
+     unsigned curse; /* Seconds of Curse remaining */
+     unsigned leech; /* Seconds of Leech remaining */
+     unsigned freeze; /* Seconds of Freeze remaining */
      unsigned magnify;                  /* points, not seconds                                  */
-     unsigned bloodmana;
-     int idle;
+     unsigned bloodmana; /* Seconds of Bloodmana remaining */
+     int idle; /* Inactive time */
      unsigned armor;                    /* number of hits                                       */
-     int leech_tick;
-     int swarm_tick;
-     int steal_tick;
+     int leech_tick; /* Timer for periodic Leech damage */
+     int swarm_tick; /* Timer for swarm damage */
+     int steal_tick; /* Timer for point theft */
      int victim;                        /* whose points are taken; oneself: nobody              */
-     unsigned swarm;
-     unsigned boggle;
-     unsigned bless;
-     unsigned manarot;
-     unsigned phase;
-     unsigned vanish;
-     unsigned stealth;
-     unsigned invert;
+     unsigned swarm; /* Seconds of Swarm remaining */
+     unsigned boggle; /* Seconds of Boggle remaining */
+     unsigned bless; /* Seconds of Bless remaining */
+     unsigned manarot; /* Seconds of Manarot remaining */
+     unsigned phase; /* Seconds of Phase remaining */
+     unsigned vanish; /* Seconds of Vanish remaining */
+     unsigned stealth; /* Seconds of Stealth remaining */
+     unsigned invert; /* Seconds of Invert remaining */
      int redirect;                      /* who gets the next spell                              */
      int fork;                          /* who gets the next spell as well                      */
-     int confused;
-     int max_health;
-     int shield_hits;
-     int lightning_hits;
-     int exorbitant;
-     unsigned flags;
-     unsigned secrets;
-     int spells_cast;
-     int real_level;
+     int confused; /* Focus disruption state */
+     int max_health; /* Hit point ceiling */
+     int shield_hits; /* Attacks against the shield */
+     int lightning_hits; /* Lightning hit counter */
+     int exorbitant; /* Mana cap suspension */
+     unsigned flags; /* Player state bits */
+     unsigned secrets; /* Known secret spell mask */
+     int spells_cast; /* Cast count for the battle */
+     int real_level; /* Level before temporary penalties */
      int inputs;                        /* against macros                                       */
-     int aborts;
-     int focuses;
-     unsigned char odds[NUM_ODDS];
+     int aborts; /* Cast cancellations used */
+     int focuses; /* Target changes used */
+     unsigned char odds[NUM_ODDS]; /* Learned tendencies of the opponent */
 };
 
 /* a record of NFOTMPLY.DAT, RECORD_SIZE bytes */
 struct record {
-     char userid[UIDSIZ];
-     int level;
-     int view;
-     int max_health;
-     int kills;
-     long score;
-     char may_summon;
-     char deaths;
-     char odds[NUM_ODDS + 1];
-     char spare[41];
+     char userid[UIDSIZ]; /* +0x00 BBS account identifier */
+     int level; /* +0x1E Mage rank */
+     int view; /* +0x20 Battle message preference */
+     int max_health; /* +0x22 Hit point ceiling */
+     int kills; /* +0x24 Defeated opponents */
+     long score; /* +0x26 Accumulated points */
+     char may_summon; /* +0x2A Summoning permission */
+     char deaths; /* +0x2B Death count */
+     char odds[NUM_ODDS + 1]; /* +0x2C Learned tendencies of the opponent */
+     char spare[41]; /* +0x3B Reserved record bytes */
 };
 
 /* a record of NFOTM.DAT, the file of older versions */
 struct old_record {
-     char userid[UIDSIZ];
-     int level;
-     int view;
-     int max_health;
-     int kills;
-     long score;
-     char may_summon;
-     char deaths;
-     char spare[6];
+     char userid[UIDSIZ]; /* +0x00 BBS account identifier */
+     int level; /* +0x1E Mage rank */
+     int view; /* +0x20 Battle message preference */
+     int max_health; /* +0x22 Hit point ceiling */
+     int kills; /* +0x24 Defeated opponents */
+     long score; /* +0x26 Accumulated points */
+     char may_summon; /* +0x2A Summoning permission */
+     char deaths; /* +0x2B Death count */
+     char spare[6]; /* +0x2C Reserved record bytes */
 };
 
 /* a spell that the computer mage means to cast */
 struct plan {
-     int number;
-     int target;
+     int number; /* Spell identifier */
+     int target; /* Target player slot */
 };
 
 void EXPORT init__mage(void);
