@@ -199,12 +199,22 @@ struct player {
 };
 
 /* a record of NFOTMPLY.DAT, RECORD_SIZE bytes */
+#ifdef GCWINNT
+#pragma option -a1
+#endif
 struct record {
      char userid[UIDSIZ]; /* +0x00 BBS account identifier */
+#ifdef GCWINNT
+     short level; /* +0x1E Mage rank */
+     short view; /* +0x20 Battle message preference */
+     short max_health; /* +0x22 Hit point ceiling */
+     short kills; /* +0x24 Defeated opponents */
+#else
      int level; /* +0x1E Mage rank */
      int view; /* +0x20 Battle message preference */
      int max_health; /* +0x22 Hit point ceiling */
      int kills; /* +0x24 Defeated opponents */
+#endif
      long score; /* +0x26 Accumulated points */
      char may_summon; /* +0x2A Summoning permission */
      char deaths; /* +0x2B Death count */
@@ -215,15 +225,25 @@ struct record {
 /* a record of NFOTM.DAT, the file of older versions */
 struct old_record {
      char userid[UIDSIZ]; /* +0x00 BBS account identifier */
+#ifdef GCWINNT
+     short level; /* +0x1E Mage rank */
+     short view; /* +0x20 Battle message preference */
+     short max_health; /* +0x22 Hit point ceiling */
+     short kills; /* +0x24 Defeated opponents */
+#else
      int level; /* +0x1E Mage rank */
      int view; /* +0x20 Battle message preference */
      int max_health; /* +0x22 Hit point ceiling */
      int kills; /* +0x24 Defeated opponents */
+#endif
      long score; /* +0x26 Accumulated points */
      char may_summon; /* +0x2A Summoning permission */
      char deaths; /* +0x2B Death count */
      char spare[6]; /* +0x2C Reserved record bytes */
 };
+#ifdef GCWINNT
+#pragma option -a.
+#endif
 
 /* a spell that the computer mage means to cast */
 struct plan {

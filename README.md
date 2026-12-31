@@ -8,13 +8,13 @@ Unified MajorBBS / Worldgroup source repository (DOS + NT + support utilities).
 |---|---|
 | **Module / Game** | Tele-Mage |
 | **DLL / Binary ID(s)** | `NFOTM.DLL` |
-| **Version(s)** | MBBS/WG DOS |
+| **Version(s)** | v2.20 (MBBS/WG DOS + Worldgroup 3.x NT Port) |
 | **DOS Platform** | Yes (BC++ 4.52 NE16) |
-| **NT Platform** | No |
-| **DOS Byte-Exact** | Whole-DLL Exact |
-| **NT Byte-Exact** | N/A |
+| **NT Platform** | Yes (BC++ 5.0 PE32 port via `nt/`) |
+| **DOS Byte-Exact** | Tier 1 — Whole-DLL Exact (`cmp -s` exit 0) |
+| **NT Byte-Exact** | N/A (new Worldgroup 3.x NT port) |
 | **Humanization** | Full (terse comments) |
-| **Source Unification** | Single-platform clean repository |
+| **Source Unification** | Unified `SRC/` (`#ifdef GCWINNT`) + `nt/` compat layer |
 | **Support Utilities** | None |
 
 ## Build & Verification
@@ -27,6 +27,12 @@ python3 build.py --target utils  # support utilities only
 ```
 
 Original per-target handoff and recovery notes are preserved in `dos/`, `nt/`, `utils/`, or `docs/`.
+
+## Worldgroup 3.x NT Port Notes
+
+- `nt/wg3_compat.c` + `nt/wg3_compat.h` provide the Worldgroup 3.x NT DFA Btrieve wrappers and a dynamic `GALTELE.DLL` Teleconference hook bridge (hooking `module[tlcstt]->sttrou` and resolving `_GetTeleState`, `_tlcUserInChannel`, `_tlcChannelGetFirst`/`Next`, `_tlcUserGetChatUser`, and `_tlcPrivateFromUser` at runtime).
+- On-disk Btrieve record structs (`struct record` = 100 bytes, `struct old_record` = 50 bytes) are `#pragma option -a1` packed with 16-bit `short` fields under `GCWINNT` and compile-time size-checked for full database compatibility with DOS `NFOTMPLY.DAT`.
+- See `RELEASE_NOTES.md` for full NT port details and drop-in installation instructions.
 
 ## Known Original Bugs & DOS/NT Notes
 

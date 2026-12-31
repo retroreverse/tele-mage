@@ -8,9 +8,13 @@
  * player number nterms. */
 #include "gcomm.h"
 #include "majorbbs.h"
+#ifndef GCWINNT
 #include "plstuff.h"
 #include "flash.h"
 #include "etlapi.h"
+#else
+#include "wg3_compat.h"
+#endif
 #include "nfotm.h"
 #include "mage.h"
 #include "license.h"
@@ -259,11 +263,19 @@ char mage_name[UIDSIZ]; /* Active computer opponent's name */
 char *ai_name[NUM_AI]; /* Names of computer opponents */
 char spare_text[100]; /* never used */
 int mage_state; /* Computer mage decision state */
+#ifdef GCWINNT
+MSGFILE *messages; /* Module message bank */
+#else
 FILE *messages; /* Module message bank */
+#endif
 FILE *debug_file; /* Diagnostic output */
 BTVFILE *scores; /* Current Btrieve player file */
 BTVFILE *old_scores; /* Legacy player file for conversion */
+#ifdef GCWINNT
+struct ffblk found; /* File search result */
+#else
 struct fndblk found; /* File search result */
+#endif
 struct old_record old_record; /* Legacy player being converted */
 struct record record; /* Score record used for file I/O */
 
@@ -312,10 +324,17 @@ void EXPORT init__mage(void)
                rstbtv();
           }
           clsbtv(old_scores);
+#ifdef GCWINNT
+          unlink(found.ff_name);
+          if (fnd1st(&found, "nfotm.vir", 0)) {
+               unlink(found.ff_name);
+          }
+#else
           unlink(found.name);
           if (fnd1st(&found, "nfotm.vir", 0)) {
                unlink(found.name);
           }
+#endif
           shocst("TELEMAGE AUTO-UPDATE", "Complete! %d records updated", i);
      }
      setmbk(messages);
@@ -697,6 +716,9 @@ void print_info(void)
 /* Close the module's files and release its resources. */
 void shut_down(void)
 {
+#ifdef GCWINNT
+     delhook(0);
+#endif
      setbtv(scores);
      setmbk(messages);
      clsmsg(messages);
@@ -1469,9 +1491,13 @@ int may_play(void)
           prfmlt(NOACS);
           ok = 0;
      }
+#ifdef GCWINNT
+     else if (limit_channel && !nt_tlc_in_channel(usrnum, mage_channel, private_channels)) {
+#else
      else if (limit_channel
        && ((!sameas(chnlst[tlcoff(usrnum)->channel].name, mage_channel) && !private_channels)
          || (tlcptr->channel < CHNOFF && !sameas(chnlst[tlcoff(usrnum)->channel].name, mage_channel)))) {
+#endif
           if (private_channels && strlen(mage_channel)) {
                prfmlt(WCHAN1, mage_channel);
           }
@@ -1493,12 +1519,19 @@ int may_play(void)
 /* Check membership in the game channel. */
 int in_channel(int who)
 {
+#ifdef GCWINNT
+     if (limit_channel) {
+          return nt_tlc_in_channel(who, mage_channel, private_channels);
+     }
+     return 1;
+#else
      if (user[who].class == ACTUSR && limit_channel
        && ((!sameas(chnlst[tlcoff(who)->channel].name, mage_channel) && !private_channels)
          || (tlcoff(who)->channel < CHNOFF && !sameas(chnlst[tlcoff(who)->channel].name, mage_channel)))) {
           return 0;
      }
      return 1;
+#endif
 }
 
 /* Sends the message to one user (ONLY) or to all others who see the game (OTHERS). */
@@ -1510,7 +1543,12 @@ void send(int who, int only)
      if (who != nterms || !only) {
           tlcpmt();
           if (!only) {
+#ifdef GCWINNT
+               for (i = 0; i < nterms; i++) {
+                    other = usroff(i);
+#else
                for (i = 0, other = user; i < nterms; i++, other++) {
+#endif
                     if (other->state == tlcstt && other->substt != CHTING && i != who
                       && uhskey(name_of(i), view_key) && in_channel(i)
                       && (players[i].view == VIEW_OK || (players[i].flags & PLAYING))) {
@@ -1518,9 +1556,14 @@ void send(int who, int only)
                     }
                }
           }
+#ifdef GCWINNT
+          else if (who >= 0 && usroff(who)->state == tlcstt && usroff(who)->substt != CHTING
+            && (players[who].view == VIEW_OK || (players[who].flags & PLAYING)) && in_channel(who)) {
+#else
           else if (user[who].state == tlcstt && user[who].substt != CHTING
             && (players[who].view == VIEW_OK || (players[who].flags & PLAYING)) && in_channel(who)
             && who >= 0) {
+#endif
                outmlt(who);
           }
      }
@@ -1534,7 +1577,11 @@ void announce_game(int who)
      char where[256];
 
      for (i = 0; i < nterms; i++) {
+#ifdef GCWINNT
+          if (usroff(i)->state == tlcstt && usroff(i)->substt != CHTING && i != who && uhskey(name_of(i), view_key)
+#else
           if (user[i].state == tlcstt && user[i].substt != CHTING && i != who && uhskey(name_of(i), view_key)
+#endif
             && in_channel(i) && players[i].view) {
                prfmlt(STRTING, rank_of(usrnum), name_of(usrnum));
                if (bet) {
@@ -1561,9 +1608,15 @@ void announce_game(int who)
                strcpy(where, "Enter teleconference");
           }
           for (othusn = 0; othusn < nterms; othusn++) {
+#ifdef GCWINNT
+               if (othusn != who && uhskey(name_of(othusn), view_key) && usroff(othusn)->usrcls == ACTUSR
+                 && players[othusn].view
+                 && ((usroff(othusn)->state == tlcstt && !in_channel(othusn)) || usroff(othusn)->state != tlcstt)) {
+#else
                if (othusn != who && uhskey(name_of(othusn), view_key) && user[othusn].class == ACTUSR
                  && players[othusn].view
                  && ((user[othusn].state == tlcstt && !in_channel(othusn)) || user[othusn].state != tlcstt)) {
+#endif
                     prfmlt(GLOSTRT, rank_of(usrnum), name_of(usrnum), where);
                     if (bet) {
                          /* Original: i is no longer a user here. */
@@ -2277,7 +2330,11 @@ void scan_users(void)
 {
      prfmlt(SCANHD);
      for (othusn = 0; othusn < nterms; othusn++) {
+#ifdef GCWINNT
+          if (usroff(othusn)->usrcls == ACTUSR && !(usroff(othusn)->flags & INVISB)) {
+#else
           if (user[othusn].class == ACTUSR && !(user[othusn].flags & INVISB)) {
+#endif
                prfmlt(SCAN);
           }
      }
@@ -5441,7 +5498,12 @@ void tell_spell(int caster, int target, int to_caster, int to_target, int to_oth
      int i;
      struct user *other;
 
+#ifdef GCWINNT
+     for (i = 0; i < nterms; i++) {
+          other = usroff(i);
+#else
      for (i = 0, other = user; i < nterms; i++, other++) {
+#endif
           if (other->state == tlcstt && other->substt != CHTING
             && (players[i].view == VIEW_OK || (players[i].flags & PLAYING))) {
                if (i == caster) {
